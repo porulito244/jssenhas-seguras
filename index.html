@@ -9,31 +9,534 @@
 </head>
 
 <body>
+    <canvas id="matrix-canvas"></canvas>
     <section class="conteudo">
+        <div class="top-guides">
+            <div class="guide-card guia-descobridor">
+                <div class="guide-icon guia-icon-discover">
+                    <img src="password-hacker.svg" alt="Descobridor de senha" />
+                </div>
+                <div>
+                    <span class="guide-title">Descobridor de senha</span>
+                    <p>Escaneando padrões fracos e geradores</p>
+                    <p class="guide-status">Senha descoberta: <strong id="senha-descoberta">--</strong></p>
+                </div>
+            </div>
+            <div class="guide-card guia-camera">
+                <div class="guide-icon guia-icon-camera">
+                    <img src="camera.svg" alt="Câmera gravando" />
+                </div>
+                <div>
+                    <span class="guide-title">Câmera gravando</span>
+                    <p>Fluxo ativo em tempo real</p>
+                    <p class="guide-status guide-status-alert"><strong>REC</strong> gravando</p>
+                </div>
+            </div>
+        </div>
         <div class="conteudo-titulo">
             <img src="unlock.svg" alt="cadeado fechado">
             <h2 class="titulo-principal">Gerador de senhas</h2>
-            <h3 class="titulo-secundario">Gere instantaneamente uma senha aleatória e segura</h3>
+            <p class="titulo-secundario">Gere instantaneamente uma senha aleatória e segura</p>
         </div>
+
+        <div class="servico-menu">
+            <label for="servico">Onde vai usar</label>
+            <select id="servico">
+                <option value="custom">Personalizado</option>
+                <option value="wifi">Wi-Fi</option>
+                <option value="banco">Banco</option>
+                <option value="rede">Rede Social</option>
+            </select>
+            <p class="servico-info" id="servico-info">Selecione um serviço para aplicar regras automáticas.</p>
+        </div>
+
+        <div class="zk-notice">
+            <span class="zk-badge">ZK</span>
+            <p>Processamento 100% local no navegador — nenhuma senha ou informação é enviada ao servidor.</p>
+        </div>
+
         <div class="conteudo-senha">
             <label for="senha">Senha</label>
-            <input name="senha" type="text" id="campo-senha">
+            <div class="senha-box">
+                <input name="senha" type="password" id="campo-senha" readonly>
+                <button id="botao-mostrar" type="button" class="botao-olho" title="Mostrar senha">👁</button>
+                <button id="botao-copiar" type="button">Copiar</button>
+            </div>
+            <div class="clipboard-config">
+                <label for="tempo-limpeza">Apagar do clipboard em</label>
+                <select id="tempo-limpeza">
+                    <option value="30">30 segundos</option>
+                    <option value="60">60 segundos</option>
+                </select>
+                <span id="clipboard-status">Nenhuma senha copiada</span>
+            </div>
         </div>
+
+        <div class="stats-panel">
+            <h3 class="stats-title">Estatísticas de uso</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-value" id="total-geradas">0</span>
+                    <span class="stat-label">Senhas geradas</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="total-fortes">0</span>
+                    <span class="stat-label">Senhas fortes</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="media-tamanho">0.0</span>
+                    <span class="stat-label">Média de tamanho</span>
+                </div>
+            </div>
+        </div>
+
         <div class="parametro">
             <h3 class="parametro-titulo">Personalize sua senha</h3>
             <div class="parametro-coluna__senha">
                 <div class="parametro-senha">
-                    <h4 class="parametro-senha__titulo">Número de caracteres</h4>
-                </div>                
-                <div class="parametro-senha">
-                    <h4 class="parametro-senha__titulo">Características da senha</h4>
+                    <label for="senha-tamanho">Número de caracteres</label>
+                    <input type="range" id="senha-tamanho" min="8" max="32" value="16">
+                    <p class="range-valor"><span id="valor-tamanho">16</span> caracteres</p>
+                </div>
+                <div class="parametro-senha parametros-opcoes">
+                    <h4 class="parametro-senha__titulo">Características</h4>
+                    <label><input type="checkbox" id="maiúsculas" checked> Letras maiúsculas</label>
+                    <label><input type="checkbox" id="minúsculas" checked> Letras minúsculas</label>
+                    <label><input type="checkbox" id="números" checked> Números</label>
+                    <label><input type="checkbox" id="símbolos" checked> Símbolos</label>
                 </div>
                 <div class="parametro-senha">
                     <h4 class="parametro-senha__titulo">Força da senha</h4>
+                    <div class="forca">
+                        <span id="forca-texto">Forte</span>
+                        <div class="forca-barra"><span id="forca-barra"></span></div>
+                    </div>
+                    <p class="tempo-quebra">Est. quebra por força bruta: <strong id="tempo-quebra">--</strong></p>
+                </div>
+            </div>
+            <div class="acao-panel">
+                <button id="gerar-senha" type="button">Gerar senha</button>
+                <button id="botao-qr" type="button">QR Code</button>
+                <button id="botao-autodestruir" type="button" class="botao-perigo">Autodestruir</button>
+            </div>
+            <div class="qr-panel hidden" aria-live="polite">
+                <canvas id="qr-canvas" width="280" height="280"></canvas>
+                <p class="qr-help">Escaneie o QR com outro dispositivo para carregar a senha rapidamente.</p>
+            </div>
+            <div class="verificacao-senha">
+                <label for="senha-verificar">Verificar senha</label>
+                <div class="senha-box">
+                    <input type="text" id="senha-verificar" placeholder="Digite a senha para comparar">
+                    <span id="resultado-verificacao">Cole a senha para verificar</span>
                 </div>
             </div>
         </div>
     </section>
+
+    <script>
+        const campoSenha = document.getElementById('campo-senha');
+        const senhaVerificar = document.getElementById('senha-verificar');
+        const resultadoVerificacao = document.getElementById('resultado-verificacao');
+        const botaoGerar = document.getElementById('gerar-senha');
+        const botaoMostrar = document.getElementById('botao-mostrar');
+        const botaoCopiar = document.getElementById('botao-copiar');
+        const botaoAutodestruir = document.getElementById('botao-autodestruir');
+        const tempoLimpeza = document.getElementById('tempo-limpeza');
+        const clipboardStatus = document.getElementById('clipboard-status');
+        const botaoQr = document.getElementById('botao-qr');
+        const qrCanvas = document.getElementById('qr-canvas');
+        const qrPanel = document.querySelector('.qr-panel');
+        const tamanhoRange = document.getElementById('senha-tamanho');
+        const valorTamanho = document.getElementById('valor-tamanho');
+        const forcaTexto = document.getElementById('forca-texto');
+        const forcaBarra = document.getElementById('forca-barra');
+        const checarMaiusculas = document.getElementById('maiúsculas');
+        const checarMinusculas = document.getElementById('minúsculas');
+        const checarNumeros = document.getElementById('números');
+        const checarSimbolos = document.getElementById('símbolos');
+        const servicoSelect = document.getElementById('servico');
+        const servicoInfo = document.getElementById('servico-info');
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        const senhaDescoberta = document.getElementById('senha-descoberta');
+        const tempoQuebra = document.getElementById('tempo-quebra');
+        const totalGeradasEl = document.getElementById('total-geradas');
+        const totalFortesEl = document.getElementById('total-fortes');
+        const mediaTamanhoEl = document.getElementById('media-tamanho');
+        let limparClipboardTimeout = null;
+        let senhaOculta = true;
+        let totalSenhasGeradas = 0;
+        let totalSenhasFortes = 0;
+        let somaTamanhos = 0;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playFeedback() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const oscillator = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            oscillator.type = 'square';
+            oscillator.frequency.value = 880;
+            gain.gain.value = 0.15;
+            oscillator.connect(gain);
+            gain.connect(audioCtx.destination);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.08);
+            if (navigator.vibrate) {
+                navigator.vibrate([20]);
+            }
+        }
+
+        const caracteres = {
+            maiusculas: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            minusculas: 'abcdefghijklmnopqrstuvwxyz',
+            numeros: '0123456789',
+            simbolos: '!@#$%^&*()-_=+[]{};:,.<>?/'
+        };
+
+        const servicoPresets = {
+            custom: {
+                length: 16,
+                upper: true,
+                lower: true,
+                numbers: true,
+                symbols: true,
+                note: 'Personalizado: ajuste os parâmetros manualmente ou escolha um serviço.'
+            },
+            wifi: {
+                length: 12,
+                upper: false,
+                lower: true,
+                numbers: true,
+                symbols: false,
+                note: 'Wi-Fi: mínimo 12 caracteres com letras e números.'
+            },
+            banco: {
+                length: 16,
+                upper: true,
+                lower: true,
+                numbers: true,
+                symbols: true,
+                note: 'Banco: alta segurança, use maiúsculas, números e símbolos.'
+            },
+            rede: {
+                length: 14,
+                upper: true,
+                lower: true,
+                numbers: true,
+                symbols: true,
+                note: 'Rede Social: senha forte para proteger suas contas.'
+            }
+        };
+
+        let matrixColumns = [];
+        const matrixFontSize = 42;
+        const matrixChars = '0123456789';
+
+        function aplicarServico() {
+            const preset = servicoPresets[servicoSelect.value] || servicoPresets.custom;
+            tamanhoRange.value = preset.length;
+            valorTamanho.textContent = preset.length;
+            checarMaiusculas.checked = preset.upper;
+            checarMinusculas.checked = preset.lower;
+            checarNumeros.checked = preset.numbers;
+            checarSimbolos.checked = preset.symbols;
+            servicoInfo.textContent = preset.note;
+            gerarSenha();
+            verificarSenha();
+        }
+
+        function setServicoPersonalizado() {
+            if (servicoSelect.value !== 'custom') {
+                servicoSelect.value = 'custom';
+                servicoInfo.textContent = servicoPresets.custom.note;
+            }
+        }
+
+        function configurarMatrix() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const columns = Math.floor(canvas.width / matrixFontSize);
+            matrixColumns = Array(columns).fill(1);
+            ctx.font = `bold ${matrixFontSize}px monospace`;
+        }
+
+        function desenharMatrix() {
+            ctx.fillStyle = 'rgba(0, 8, 24, 0.16)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#73FF94';
+            ctx.textBaseline = 'top';
+
+            matrixColumns.forEach((y, index) => {
+                const texto = matrixChars.charAt(Math.floor(Math.random() * matrixChars.length));
+                ctx.fillText(texto, index * matrixFontSize, y * matrixFontSize);
+                if (y * matrixFontSize > canvas.height && Math.random() > 0.975) {
+                    matrixColumns[index] = 0;
+                }
+                matrixColumns[index]++;
+            });
+
+            requestAnimationFrame(desenharMatrix);
+        }
+
+        function gerarSenha() {
+            let conjunto = '';
+            if (checarMaiusculas.checked) conjunto += caracteres.maiusculas;
+            if (checarMinusculas.checked) conjunto += caracteres.minusculas;
+            if (checarNumeros.checked) conjunto += caracteres.numeros;
+            if (checarSimbolos.checked) conjunto += caracteres.simbolos;
+
+            if (!conjunto) {
+                campoSenha.value = 'Selecione ao menos uma opção';
+                forcaTexto.textContent = 'Fraca';
+                forcaBarra.style.width = '10%';
+                forcaBarra.style.background = '#FF5A5A';
+                return;
+            }
+
+            const tamanho = Number(tamanhoRange.value);
+            let senha = '';
+            for (let i = 0; i < tamanho; i++) {
+                senha += conjunto.charAt(Math.floor(Math.random() * conjunto.length));
+            }
+            campoSenha.value = senha;
+            const senhaForte = atualizarForca(senha);
+            atualizarTempoQuebra(senha);
+            atualizarDescobridor();
+            atualizarEstatisticas(senha, senhaForte);
+        }
+
+        function atualizarEstatisticas(senha, forte) {
+            totalSenhasGeradas += 1;
+            somaTamanhos += senha.length;
+            if (forte) totalSenhasFortes += 1;
+            totalGeradasEl.textContent = totalSenhasGeradas;
+            totalFortesEl.textContent = totalSenhasFortes;
+            mediaTamanhoEl.textContent = (somaTamanhos / totalSenhasGeradas).toFixed(1);
+        }
+
+        function atualizarTempoQuebra(senha) {
+            const charsetSize =
+                (checarMaiusculas.checked ? caracteres.maiusculas.length : 0) +
+                (checarMinusculas.checked ? caracteres.minusculas.length : 0) +
+                (checarNumeros.checked ? caracteres.numeros.length : 0) +
+                (checarSimbolos.checked ? caracteres.simbolos.length : 0);
+
+            if (!senha || !charsetSize) {
+                tempoQuebra.textContent = '--';
+                return;
+            }
+
+            const length = BigInt(senha.length);
+            const speed = 100_000_000_000n; // 100 bilhões de tentativas por segundo
+            let combinations = 1n;
+            for (let i = 0n; i < length; i++) {
+                combinations *= BigInt(charsetSize);
+            }
+            let seconds = combinations / speed;
+            if (seconds < 1n) seconds = 1n;
+
+            tempoQuebra.textContent = formatTempo(seconds);
+        }
+
+        function formatTempo(seconds) {
+            const minute = 60n;
+            const hour = 3600n;
+            const day = 86400n;
+            const year = 31536000n;
+
+            if (seconds < minute) {
+                return `${seconds.toString()} segundos`;
+            }
+            if (seconds < hour) {
+                return `${(seconds / minute).toString()} minutos`;
+            }
+            if (seconds < day) {
+                return `${(seconds / hour).toString()} horas`;
+            }
+            if (seconds < year) {
+                return `${(seconds / day).toString()} dias`;
+            }
+            const years = seconds / year;
+            if (years > 1000000000n) {
+                return `Mais de ${years.toString()} anos`;
+            }
+            return `${years.toString()} anos`;
+        }
+
+        function atualizarForca(senha) {
+            const comprimentos = senha.length;
+            const temMaiuscula = /[A-Z]/.test(senha);
+            const temMinuscula = /[a-z]/.test(senha);
+            const temNumero = /[0-9]/.test(senha);
+            const temSimbolo = /[^A-Za-z0-9]/.test(senha);
+            const tipos = [temMaiuscula, temMinuscula, temNumero, temSimbolo].filter(Boolean).length;
+            const pontuacao = comprimentos + tipos * 10;
+            const forte = pontuacao >= 40;
+
+            if (pontuacao >= 50) {
+                forcaTexto.textContent = 'Muito forte';
+                forcaBarra.style.width = '100%';
+                forcaBarra.style.background = '#3CFF70';
+            } else if (pontuacao >= 40) {
+                forcaTexto.textContent = 'Forte';
+                forcaBarra.style.width = '80%';
+                forcaBarra.style.background = '#A2FF47';
+            } else if (pontuacao >= 30) {
+                forcaTexto.textContent = 'Média';
+                forcaBarra.style.width = '60%';
+                forcaBarra.style.background = '#FFD700';
+            } else {
+                forcaTexto.textContent = 'Fraca';
+                forcaBarra.style.width = '40%';
+                forcaBarra.style.background = '#FF5A5A';
+            }
+            return forte;
+        }
+
+        function verificarSenha() {
+            const verificar = senhaVerificar.value.trim();
+            if (!verificar) {
+                resultadoVerificacao.textContent = 'Cole a senha para verificar';
+                resultadoVerificacao.style.color = '#A5E6FF';
+                return;
+            }
+            if (verificar === campoSenha.value && campoSenha.value) {
+                resultadoVerificacao.textContent = 'Senha válida: combina com a senha gerada';
+                resultadoVerificacao.style.color = '#7CFF91';
+            } else {
+                resultadoVerificacao.textContent = 'Senha diferente: não combina';
+                resultadoVerificacao.style.color = '#FF7A7A';
+            }
+        }
+
+        function atualizarControles() {
+            valorTamanho.textContent = tamanhoRange.value;
+            gerarSenha();
+            verificarSenha();
+            atualizarTempoQuebra(campoSenha.value);
+            atualizarDescobridor();
+        }
+
+        window.addEventListener('resize', configurarMatrix);
+        tamanhoRange.addEventListener('input', () => {
+            setServicoPersonalizado();
+            atualizarControles();
+        });
+        const atualizaGerarSenha = () => {
+            setServicoPersonalizado();
+            gerarSenha();
+            verificarSenha();
+        };
+        checarMaiusculas.addEventListener('change', atualizaGerarSenha);
+        checarMinusculas.addEventListener('change', atualizaGerarSenha);
+        checarNumeros.addEventListener('change', atualizaGerarSenha);
+        checarSimbolos.addEventListener('change', atualizaGerarSenha);
+        servicoSelect.addEventListener('change', aplicarServico);
+        botaoGerar.addEventListener('click', () => {
+            playFeedback();
+            gerarSenha();
+            verificarSenha();
+        });
+        senhaVerificar.addEventListener('input', verificarSenha);
+        botaoMostrar.addEventListener('click', () => {
+            senhaOculta = !senhaOculta;
+            campoSenha.type = senhaOculta ? 'password' : 'text';
+            botaoMostrar.textContent = senhaOculta ? '👁' : '🙈';
+            botaoMostrar.title = senhaOculta ? 'Mostrar senha' : 'Ocultar senha';
+        });
+
+        botaoAutodestruir.addEventListener('click', () => {
+            autodestruirSessao();
+        });
+
+        botaoQr.addEventListener('click', () => {
+            renderQRCode(campoSenha.value);
+        });
+
+        botaoCopiar.addEventListener('click', () => {
+            if (!campoSenha.value) return;
+            playFeedback();
+            navigator.clipboard.writeText(campoSenha.value);
+            botaoCopiar.textContent = 'Copiado!';
+            clipboardStatus.textContent = `Senha copiada. Será apagada em ${tempoLimpeza.value} segundos.`;
+            if (limparClipboardTimeout) {
+                clearTimeout(limparClipboardTimeout);
+            }
+            limparClipboardTimeout = setTimeout(() => {
+                navigator.clipboard.writeText('');
+                clipboardStatus.textContent = 'Senha removida do clipboard.';
+                botaoCopiar.textContent = 'Copiar';
+            }, Number(tempoLimpeza.value) * 1000);
+            setTimeout(() => { botaoCopiar.textContent = 'Copiar'; }, 1200);
+        });
+
+        configurarMatrix();
+        desenharMatrix();
+        atualizarControles();
+
+        function autodestruirSessao() {
+            campoSenha.value = '';
+            senhaVerificar.value = '';
+            resultadoVerificacao.textContent = 'Sessão destruída';
+            resultadoVerificacao.style.color = '#FF9AA7';
+            totalSenhasGeradas = 0;
+            totalSenhasFortes = 0;
+            somaTamanhos = 0;
+            totalGeradasEl.textContent = '0';
+            totalFortesEl.textContent = '0';
+            mediaTamanhoEl.textContent = '0.0';
+            if (limparClipboardTimeout) {
+                clearTimeout(limparClipboardTimeout);
+                limparClipboardTimeout = null;
+            }
+            try { navigator.clipboard.writeText(''); } catch (e) {}
+            sessionStorage.clear();
+            localStorage.clear();
+            forcaTexto.textContent = '--';
+            forcaBarra.style.width = '0';
+            botaoCopiar.textContent = 'Copiar';
+            clipboardStatus.textContent = 'Histórico apagado';
+            qrPanel.classList.add('hidden');
+            campoSenha.type = 'password';
+            senhaOculta = true;
+            botaoMostrar.textContent = '👁';
+            botaoMostrar.title = 'Mostrar senha';
+
+            setTimeout(() => {
+                window.open('', '_self');
+                window.close();
+                window.location.href = 'about:blank';
+            }, 120);
+        }
+
+        function renderQRCode(text) {
+            if (!text) {
+                qrPanel.classList.add('hidden');
+                return;
+            }
+            const qr = new QRCode(-1, QRErrorCorrectLevel.M);
+            qr.addData(text);
+            qr.make();
+            const ctxQr = qrCanvas.getContext('2d');
+            const moduleCount = qr.getModuleCount();
+            const size = qrCanvas.width;
+            const scale = Math.floor(size / moduleCount);
+            const offset = Math.floor((size - moduleCount * scale) / 2);
+            ctxQr.fillStyle = '#021A33';
+            ctxQr.fillRect(0, 0, size, size);
+            ctxQr.fillStyle = '#7CFF91';
+            for (let row = 0; row < moduleCount; row++) {
+                for (let col = 0; col < moduleCount; col++) {
+                    if (qr.isDark(row, col)) {
+                        ctxQr.fillRect(offset + col * scale, offset + row * scale, scale, scale);
+                    }
+                }
+            }
+            qrPanel.classList.remove('hidden');
+        }
+    </script>
 </body>
 
 </html>
